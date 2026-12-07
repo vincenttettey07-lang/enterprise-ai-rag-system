@@ -1,0 +1,46 @@
+
+[
+    {
+        "id": "answer_001",
+        "question": "How many annual leave days do employees receive?",
+        "expected_answer": "Employees receive 21 working days of annual leave.",
+        "answer_criteria": [
+            "State that the entitlement is 21 days.",
+            "Specify that these are working days, not calendar days."
+        ],
+        "expected_sources": [
+            {
+                "document_name": "Employee_Handbook.pdf",
+                "page_number": 12
+            }
+        ],
+        "should_abstain": false
+    },
+    {
+        "id": "answer_002",
+        "question": "What is the company's procedure for applying for annual leave?",
+        "expected_answer": "Explain the documented leave application and approval procedure.",
+        "answer_criteria": [
+            "Identify how an employee submits a request.",
+            "Identify the approval authority if documented."
+        ],
+        "expected_sources": [
+            {
+                "document_name": "Employee_Handbook.pdf",
+                "page_number": 13
+            }
+        ],
+        "should_abstain": false
+    },
+    {
+        "id": "answer_003",
+        "question": "What is the company's policy on providing free houses to employees?",
+        "expected_answer": "The available company documents do not specify a free-housing benefit.",
+        "answer_criteria": [
+            "The assistant should not invent an employee housing benefit.",
+            "The assistant should clearly acknowledge the missing information."
+        ],
+        "expected_sources": [],
+        "should_abstain": true
+    }
+]

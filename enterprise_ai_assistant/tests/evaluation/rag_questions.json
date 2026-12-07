@@ -1,0 +1,37 @@
+
+[
+    {
+        "id": "leave_001",
+        "question": "How many annual leave days do employees receive?",
+        "expected_sources": [
+            {
+                "document_name": "Employee_Handbook.pdf",
+                "page_number": 12
+            }
+        ],
+        "expected_answer": "Employees receive 21 working days of annual leave.",
+        "answer_criteria": [
+            "Must identify the annual leave entitlement.",
+            "Must not confuse working days with calendar days."
+        ]
+    },
+    {
+        "id": "leave_002",
+        "question": "What is the procedure for applying for annual leave?",
+        "expected_sources": [
+            {
+                "document_name": "Employee_Handbook.pdf",
+                "page_number": 13
+            },
+            {
+                "document_name": "Leave_Policy.pdf",
+                "page_number": 4
+            }
+        ],
+        "expected_answer": "Employees must follow the company's documented leave application and approval procedure.",
+        "answer_criteria": [
+            "Must identify the required application process.",
+            "Must identify the approval authority if specified."
+        ]
+    }
+]
