@@ -1,6 +1,6 @@
-# Enterprise AI RAG System
+# VinBase
 
-An enterprise knowledge assistant for securely uploading company documents, indexing their contents, and answering employee questions with retrieval-augmented generation (RAG). The system combines role-based access control, document-level permissions, semantic and keyword retrieval, reranking, and Groq-hosted language models.
+An enterprise knowledge assistant for securely uploading company documents, indexing their contents, and answering employee questions with retrieval-augmented generation (RAG). VinBase combines role-based access control, document-level permissions, semantic and keyword retrieval, reranking, and Groq-hosted language models.
 
 ## Features
 

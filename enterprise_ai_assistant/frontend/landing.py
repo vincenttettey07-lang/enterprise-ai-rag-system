@@ -20,14 +20,14 @@ EMPLOYEE_APP_URL = os.getenv(
 ).rstrip("/")
 
 st.set_page_config(
-    page_title="Enterprise Knowledge Assistant",
+    page_title="VinBase",
     layout="wide",
 )
 
 apply_enterprise_theme()
 
 with st.container(key="landing_hero"):
-    st.caption("ENTERPRISE KNOWLEDGE WORKSPACE")
+    st.caption("VINBASE KNOWLEDGE WORKSPACE")
     st.title("Company knowledge, with the right access.")
     st.write(
         "Find trusted answers from your organization’s documents. "

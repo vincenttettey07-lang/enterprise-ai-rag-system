@@ -47,7 +47,7 @@ configure_logging()
 logger = logging.getLogger("enterprise.http")
 
 app = FastAPI(
-    title="Enterprise AI Knowledge Assistant",
+    title="VinBase Knowledge Assistant",
     description = "An AI-powered internal company knowledge assistant.",
     version = "0.2.0",
     lifespan=lifespan
@@ -137,7 +137,7 @@ async def request_monitoring(request, call_next):
 @app.get("/")
 def home():
     return {
-        "message": "Enterprise AI Knowledge Assistant API is running!"
+        "message": "VinBase Knowledge Assistant API is running!"
 
     }
 

@@ -25,7 +25,7 @@ NO_EVIDENCE_ANSWER = (
 )
 
 SYSTEM_INSTRUCTIONS = """
-You are an Enterprise AI Knowledge Assistant.
+You are VinBase, an enterprise knowledge assistant.
 
 You help employees and administrators understand
 their company's internal documents.

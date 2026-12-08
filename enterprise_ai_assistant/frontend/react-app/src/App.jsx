@@ -113,10 +113,10 @@ function SignInScreen({ invitationToken, onInvitationComplete }) {
 
   return (
     <main className="auth-page">
-      <section className="auth-story" aria-label="Enterprise knowledge workspace">
+      <section className="auth-story" aria-label="VinBase knowledge workspace">
         <div className="auth-brand">
           <span className="brand-symbol"><BookOpen size={19} strokeWidth={2.2} /></span>
-          <span>Northstar <span className="brand-light">/ Knowledge</span></span>
+          <span>VinBase <span className="brand-light">/ Knowledge</span></span>
         </div>
         <div className="story-copy">
           <div className="eyebrow"><span /> YOUR COMPANY, IN CONTEXT</div>
@@ -130,7 +130,7 @@ function SignInScreen({ invitationToken, onInvitationComplete }) {
       <section className="auth-panel">
         <div className="mobile-brand">
           <span className="brand-symbol"><BookOpen size={19} /></span>
-          <span>Northstar <span className="brand-light">/ Knowledge</span></span>
+          <span>VinBase <span className="brand-light">/ Knowledge</span></span>
         </div>
         <div className="auth-form-wrap">
           <div className="eyebrow auth-eyebrow">{accountKind === 'admin' ? 'ADMINISTRATION' : 'EMPLOYEE WORKSPACE'}</div>
@@ -207,7 +207,7 @@ function SignInScreen({ invitationToken, onInvitationComplete }) {
           </form>
           <div className="auth-footnote"><LockKeyhole size={14} /> Access is managed by your organization</div>
         </div>
-        <footer className="auth-footer"><span>Northstar Knowledge Workspace</span><span>Support <CircleHelp size={13} /></span></footer>
+        <footer className="auth-footer"><span>VinBase Knowledge Workspace</span><span>Support <CircleHelp size={13} /></span></footer>
       </section>
     </main>
   );
@@ -234,9 +234,9 @@ function ConversationSidebar({ open, onClose, search, setSearch }) {
       {open && <button className="sidebar-scrim" aria-label="Close navigation" onClick={onClose} />}
       <aside className={`sidebar ${open ? 'sidebar-open' : ''}`}>
         <div className="sidebar-head">
-          <a className="app-brand" href="#workspace" aria-label="Northstar Knowledge home">
+          <a className="app-brand" href="#workspace" aria-label="VinBase Knowledge home">
             <span className="brand-symbol"><BookOpen size={18} strokeWidth={2.2} /></span>
-            <span>Northstar <span className="brand-light">/ Knowledge</span></span>
+            <span>VinBase <span className="brand-light">/ Knowledge</span></span>
           </a>
           <button className="icon-button sidebar-close" aria-label="Close navigation" onClick={onClose}><X size={18} /></button>
         </div>
@@ -338,7 +338,7 @@ function Message({ message }) {
     <article className={`message-row ${assistant ? 'assistant-row' : 'user-row'}`}>
       {assistant && <div className="assistant-mark"><Sparkles size={16} /></div>}
       <div className="message-content-wrap">
-        <div className="message-author">{assistant ? 'Northstar' : 'You'}{assistant && <span>AI assistant</span>}</div>
+        <div className="message-author">{assistant ? 'VinBase' : 'You'}{assistant && <span>AI assistant</span>}</div>
         <div className={`message-bubble ${assistant ? 'assistant-bubble' : 'user-bubble'}`}>
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content || ''}</ReactMarkdown>
         </div>
@@ -382,7 +382,7 @@ function ChatWorkspace() {
     <main className="chat-main">
       <header className="workspace-topbar">
         <div className="topbar-title">
-          <span className="topbar-kicker">KNOWLEDGE WORKSPACE</span>
+          <span className="topbar-kicker">VINBASE KNOWLEDGE</span>
           <h1>Company knowledge</h1>
         </div>
         <div className="topbar-status"><span className="status-dot" /> Internal sources <LockKeyhole size={13} /></div>
@@ -930,7 +930,7 @@ function AdminWorkspace({ user, token, onSignOut }) {
       <aside className="admin-sidebar">
         <a className="app-brand admin-brand" href="#workspace">
           <span className="brand-symbol"><BookOpen size={18} /></span>
-          <span>Northstar <span className="brand-light">/ Admin</span></span>
+          <span>VinBase <span className="brand-light">/ Admin</span></span>
         </a>
         <nav className="admin-navigation" aria-label="Administrator navigation">
           {navigation.map(([id, Icon, label]) => (
