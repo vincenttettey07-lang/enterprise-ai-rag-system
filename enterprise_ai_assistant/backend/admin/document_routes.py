@@ -89,20 +89,23 @@ SUPPORTED_FILES = {
 
 def validate_file_content(file_path: Path, extension: str):
     """
-    Check whether the uploaded file's content matches its  extension.
-        
+    Check whether the uploaded file's content matches its extension.
     """
     with file_path.open("rb") as uploaded_file:
-        header = uploaded_file.read(16)
+        header = uploaded_file.read(1024)
 
     # PDF validation
     if extension == ".pdf":
-        valid = header.startswith(b"%PDF-")
+        # PDF readers require the header to occur within the first 1024 bytes.
+        valid = b"%PDF-" in header
 
     # PNG validation
     elif extension == ".png":
         valid = header.startswith(b"\x89PNG\r\n\x1a\n")
 
+    # JPEG validation
+    elif extension in [".jpg", ".jpeg"]:
+        valid = header.startswith(b"\xff\xd8\xff")
 
     # WEBP validation
     elif extension == ".webp":

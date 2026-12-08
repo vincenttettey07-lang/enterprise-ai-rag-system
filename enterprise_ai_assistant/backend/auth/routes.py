@@ -6,9 +6,10 @@ from sqlalchemy.exc import IntegrityError
 from datetime import datetime, timezone
 import hashlib
 import os
+import secrets
 from ..database import get_db
 from ..models import User
-from .jwt_handler import create_access_token
+from .jwt_handler import SECRET_KEY, create_access_token
 from ..schemas import (
     EmployeeInvitationAccept,
     UserCreate,
@@ -26,6 +27,14 @@ from ..models import (
     UserInvitation,
 )
 from ..rag.permissions import can_access_document
+from .login_rate_limit import (
+    clear_account_login_failures,
+    get_login_limit_keys,
+    reserve_login_attempt,
+)
+
+_DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))
+
 router = APIRouter(
     prefix="/auth",
     tags=["Authentication"]
@@ -203,22 +212,35 @@ def accept_employee_invitation(
 def login_user(
     http_request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     email = form_data.username.strip().lower()
+    client_ip = (
+        http_request.client.host
+        if http_request.client is not None
+        else "unknown"
+    )
+    limit_keys = get_login_limit_keys(email, client_ip)
+    retry_after = reserve_login_attempt(db, limit_keys)
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many login attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
 
     user = db.query(User).filter(
         User.email == email
     ).first()
-
-    if not user or not verify_password(
+    password_is_valid = verify_password(
         form_data.password,
-        user.hashed_password
-    ):
+        user.hashed_password if user is not None else _DUMMY_PASSWORD_HASH,
+    )
 
+    if user is None or not password_is_valid or not user.is_active:
         record_audit_event(
             db=db,
-            actor_user_id=None,
+            actor_user_id=user.id if user is not None else None,
             request_id=getattr(
                 http_request.state,
                 "request_id",
@@ -227,8 +249,13 @@ def login_user(
             action="auth.login_failed",
             outcome="failure",
             resource_type="authentication",
+            resource_id=str(user.id) if user is not None else None,
             details={
-                "reason": "invalid_credentials"
+                "reason": (
+                    "inactive_account"
+                    if user is not None and not user.is_active
+                    else "invalid_credentials"
+                )
             }
         )
 
@@ -239,36 +266,11 @@ def login_user(
             detail="Incorrect email or password"
         )
 
-    if not user.is_active:
-
-        record_audit_event(
-            db=db,
-            actor_user_id=user.id,
-            request_id=getattr(
-                http_request.state,
-                "request_id",
-                None
-            ),
-            action="auth.login_failed",
-            outcome="failure",
-            resource_type="authentication",
-            resource_id=str(user.id),
-            details={
-                "reason": "inactive_account"
-            }
-        )
-
-        db.commit()
-
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account is inactive"
-        )
-
     access_token = create_access_token({
         "sub": str(user.id)
     })
 
+    clear_account_login_failures(db, limit_keys[0][0])
     record_audit_event(
             db=db,
             actor_user_id=user.id,

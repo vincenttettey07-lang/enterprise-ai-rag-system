@@ -159,6 +159,32 @@ class UserInvitation(Base):
     )
 
 
+class LoginAttempt(Base):
+    __tablename__ = "login_attempts"
+    __table_args__ = (
+        Index(
+            "ix_login_attempts_identifier_created_at",
+            "identifier_hash",
+            "created_at",
+        ),
+        Index("ix_login_attempts_created_at", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    identifier_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+class LoginRateLimitLock(Base):
+    __tablename__ = "login_rate_limit_locks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+
+
 class Permission(Base):
     __tablename__ = "permissions"
 

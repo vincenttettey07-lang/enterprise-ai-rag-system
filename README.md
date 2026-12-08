@@ -193,6 +193,26 @@ All protected endpoints require a bearer token:
 Authorization: Bearer <access-token>
 ```
 
+### Login protection
+
+The backend rate-limits login attempts in a rolling 15-minute window:
+
+- Up to 5 attempts per account.
+- Up to 30 attempts per client IP.
+
+Blocked login requests receive HTTP `429` and a `Retry-After` header. Successful
+authentication clears that account's prior attempts; attempts from successful
+logins still count toward the client-IP limit. The limiter reserves attempts
+under a database lock shared across workers and stores keyed HMAC identifiers
+and timestamps, not raw email addresses or IP addresses. Apply the new database
+migration with `python -m alembic upgrade head` before deploying this change.
+When running behind a reverse proxy, configure Uvicorn to trust forwarded
+headers only from that proxy; do not trust client-supplied forwarding headers.
+
+Invalid credentials and inactive accounts return the same `401` response.
+Failed password checks for unknown accounts also perform a password-hash
+verification to reduce timing-based account enumeration.
+
 ## Administrator document management
 
 Sign in using an administrator account, then open **Documents** in the administrator console. From this screen an administrator can:
