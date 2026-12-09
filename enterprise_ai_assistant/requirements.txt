@@ -10,7 +10,6 @@ pwdlib
 argon2-cffi
 sentence-transformers
 chromadb
-streamlit
 requests
 email-validator
 alembic

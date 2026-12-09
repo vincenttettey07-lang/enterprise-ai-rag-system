@@ -253,28 +253,29 @@ python -m backend.rag.run_answer_evaluation
 
 ## Docker
 
-Build and run the API container:
+The provided Compose deployment starts the API, ingestion worker, and React frontend:
 
 ```bash
 cd enterprise_ai_assistant
-docker build -t enterprise-ai-rag-api .
-docker run --rm -p 8000:8000 \
-  --env-file .env \
-  -v "$PWD/data:/app/data" \
-  enterprise-ai-rag-api
+cp .env.example .env
+# Set a generated JWT_SECRET_KEY and GROQ_API_KEY in .env, then:
+docker compose up -d --build
+docker compose exec api python -m backend.create_admin
 ```
 
-Run a separate worker container from the same image:
+Create the initial administrator when prompted. Open `http://localhost`; the API is also available at `http://localhost:8000`, and `/api` on the frontend is proxied to it. Check readiness at `http://localhost:8000/health/ready`.
+
+The deployment stores SQLite, uploads, logs, and ChromaDB in the `vinbase_data` named volume. Run database migrations automatically on API startup. A separate worker container processes queued ingestion jobs.
+
+For a platform that does not use Compose, build and run the API and worker separately:
 
 ```bash
-docker run --rm \
-  --env-file .env \
-  -v "$PWD/data:/app/data" \
-  enterprise-ai-rag-api \
-  python -m backend.worker
+docker build -t enterprise-ai-rag-api .
+docker run --rm -p 8000:8000 --env-file .env -v vinbase_data:/app/data enterprise-ai-rag-api
+docker run --rm --env-file .env -v vinbase_data:/app/data enterprise-ai-rag-api python -m backend.worker
 ```
 
-The Docker image includes Tesseract OCR. Mounting `data/` preserves uploads and vector-store state when the containers are restarted.
+The Docker image includes Tesseract OCR. Mounting persistent storage preserves uploads and vector-store state when containers restart.
 
 ## Production notes
 
