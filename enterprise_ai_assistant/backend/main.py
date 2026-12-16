@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 import os
+import threading
 from .rag.routes import router as knowledge_router
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -39,6 +40,11 @@ async def lifespan(app: FastAPI):
 
     # Initialize the SQLite full-text search index.
     initialize_keyword_search(engine)
+
+    # Process uploaded documents inside this service.
+    if os.getenv("RUN_WORKER", "true").lower() == "true":
+        from .worker import run_worker
+        threading.Thread(target=run_worker, daemon=True).start()
 
     yield
 
