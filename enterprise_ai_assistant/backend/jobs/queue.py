@@ -56,7 +56,8 @@ def update_job_progress(
     progress: int,
     stage: str,
     worker_id: str,
-    lease_seconds: int = 1800
+    lease_seconds: int = 1800,
+    db: Session | None = None,
 ):
 
     from ..database import SessionLocal
@@ -66,7 +67,9 @@ def update_job_progress(
             "Progress must be between 0 and 100."
         )
 
-    db = SessionLocal()
+    owns_session = db is None
+    if db is None:
+        db = SessionLocal()
 
     try:
 
@@ -97,7 +100,8 @@ def update_job_progress(
         return True
 
     finally:
-        db.close()
+        if owns_session:
+            db.close()
 
 
 def renew_job_lease(

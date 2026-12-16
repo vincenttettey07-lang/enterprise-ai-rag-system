@@ -108,6 +108,7 @@ def process_document_pipeline(
     newly_created_images = []
 
     indexing_completed = False
+    database_records_committed = False
 
     try:
 
@@ -222,9 +223,16 @@ def process_document_pipeline(
                         "Extracted image is missing."
                     )
 
-                asset.visual_description = (
-                    describe_image(image_path)
-                )
+                try:
+                    asset.visual_description = describe_image(image_path)
+                except RuntimeError as exc:
+                    logger.warning(
+                        "Image understanding failed for document %s, asset %s; "
+                        "continuing with extracted text: %s",
+                        document.id,
+                        asset.id,
+                        exc,
+                    )
 
                 # Move from 25% to 60% during vision.
                 progress = (
@@ -234,19 +242,23 @@ def process_document_pipeline(
                     )
                 )
 
-                report_progress(
+                progress_updated = report_progress(
                     progress,
                     "understanding_images"
                 )
+                if progress_updated is True:
+                    database_records_committed = True
 
                 db.flush()
 
         else:
 
-            report_progress(
+            progress_updated = report_progress(
                 60,
                 "image_understanding_skipped"
             )
+            if progress_updated is True:
+                database_records_committed = True
 
         # ------------------------------------------
         # STAGE 3: CHUNKING
@@ -403,6 +415,26 @@ def process_document_pipeline(
     except Exception:
 
         db.rollback()
+
+        if database_records_committed:
+            try:
+                for model in (
+                    DocumentChunk,
+                    DocumentContent,
+                    DocumentAsset,
+                ):
+                    (
+                        db.query(model)
+                        .filter(model.document_id == document.id)
+                        .delete(synchronize_session=False)
+                    )
+                db.commit()
+            except Exception:
+                db.rollback()
+                logger.exception(
+                    "Failed to remove incomplete document records for %s",
+                    document.id,
+                )
 
         # The pipeline is not complete, so remove
         # any vectors created by this failed attempt.

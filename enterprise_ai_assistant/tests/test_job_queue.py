@@ -10,7 +10,8 @@ from backend.models import BackgroundJob
 
 from backend.jobs.queue import (
     enqueue_job,
-    claim_next_job
+    claim_next_job,
+    update_job_progress,
 )
 
 def test_job_can_be_enqueued_and_claimed(monkeypatch):
@@ -78,6 +79,61 @@ def test_job_can_be_enqueued_and_claimed(monkeypatch):
         assert saved_job.attempts == 1
 
         assert saved_job.locked_by == "test-worker"
+
+    finally:
+
+        db.close()
+
+        test_engine.dispose()
+
+
+def test_job_progress_uses_existing_session_during_document_writes():
+
+    test_engine = create_engine(
+        "sqlite://",
+
+        connect_args={
+            "check_same_thread": False
+        },
+
+        poolclass=StaticPool
+    )
+
+    Base.metadata.create_all(
+        bind=test_engine
+    )
+
+    TestSession = sessionmaker(
+        bind=test_engine
+    )
+
+    db = TestSession()
+
+    try:
+
+        job = enqueue_job(
+            db=db,
+            job_type="document.ingest",
+            payload={"document_id": 1},
+        )
+        job.status = "running"
+        job.locked_by = "test-worker"
+        db.commit()
+
+        job.progress = 10
+        db.flush()
+
+        assert update_job_progress(
+            job.id,
+            50,
+            "extracting_document",
+            "test-worker",
+            db=db,
+        )
+
+        db.refresh(job)
+        assert job.progress == 50
+        assert job.stage == "extracting_document"
 
     finally:
 

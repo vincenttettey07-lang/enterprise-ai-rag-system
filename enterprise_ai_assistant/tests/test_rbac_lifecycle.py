@@ -11,6 +11,9 @@ from backend.models import (
     RolePermission,
     User,
     Document,
+    DocumentContent,
+    DocumentChunk,
+    DocumentAsset,
     Department,
     DocumentDepartmentAccess,
     DocumentRoleAccess,
@@ -21,6 +24,8 @@ from backend.auth.dependencies import get_user_permission_codes
 from backend.rag.permissions import apply_document_access_filter
 import backend.worker as worker
 import backend.database as database
+import backend.ingestion.pipeline as pipeline
+import backend.ingestion.vision as vision
 from backend.jobs.queue import renew_job_lease, update_job_progress
 from backend.ingestion.pipeline import process_document_pipeline
 
@@ -329,6 +334,182 @@ def test_deleted_document_cannot_start_ingestion():
             assert str(exc) == "Deleted documents cannot be processed."
         else:
             raise AssertionError("Deleted document unexpectedly entered ingestion.")
+    finally:
+        db.close()
+        engine.dispose()
+
+
+def test_failed_ingestion_removes_committed_extraction_records(
+    tmp_path,
+    monkeypatch,
+):
+    engine, db = create_database()
+    try:
+        admin = User(
+            full_name="Admin",
+            email="failed-ingestion-admin@test.local",
+            hashed_password="test",
+            role="admin",
+            is_active=True,
+        )
+        db.add(admin)
+        db.flush()
+        document = Document(
+            original_filename="failed.txt",
+            stored_filename="failed.txt",
+            file_type="txt",
+            mime_type="text/plain",
+            file_size_bytes=100,
+            status="uploaded",
+            visibility="all_employees",
+            uploaded_by=admin.id,
+            document_group_id="failed-ingestion",
+            is_deleted=False,
+            is_current=True,
+            sha256_hash="e" * 64,
+        )
+        db.add(document)
+        db.commit()
+
+        stored_file = tmp_path / document.stored_filename
+        stored_file.write_text("A document that will fail indexing.")
+        monkeypatch.setattr(pipeline, "UPLOAD_DIR", tmp_path)
+        monkeypatch.setattr(pipeline, "is_vision_enabled", lambda: False)
+        monkeypatch.setattr(
+            pipeline,
+            "extract_document",
+            lambda *_: (
+                [{
+                    "content_type": "text",
+                    "content_text": "A document that will fail indexing.",
+                    "page_number": None,
+                    "source_label": "Text document",
+                }],
+                [],
+            ),
+        )
+
+        def fail_indexing(**_):
+            raise RuntimeError("index unavailable")
+
+        monkeypatch.setattr(pipeline, "index_document_chunks", fail_indexing)
+
+        def commit_progress(*_):
+            db.commit()
+            return True
+
+        try:
+            process_document_pipeline(
+                document.id,
+                db,
+                report_progress=commit_progress,
+            )
+        except RuntimeError as exc:
+            assert str(exc) == "index unavailable"
+        else:
+            raise AssertionError("Ingestion unexpectedly completed.")
+
+        assert db.query(DocumentContent).filter(
+            DocumentContent.document_id == document.id
+        ).count() == 0
+        assert db.query(DocumentChunk).filter(
+            DocumentChunk.document_id == document.id
+        ).count() == 0
+    finally:
+        db.close()
+        engine.dispose()
+
+
+def test_vision_failure_does_not_block_pdf_text_ingestion(
+    tmp_path,
+    monkeypatch,
+):
+    engine, db = create_database()
+    try:
+        admin = User(
+            full_name="Admin",
+            email="vision-failure-admin@test.local",
+            hashed_password="test",
+            role="admin",
+            is_active=True,
+        )
+        db.add(admin)
+        db.flush()
+        document = Document(
+            original_filename="policy.pdf",
+            stored_filename="policy.pdf",
+            file_type="pdf",
+            mime_type="application/pdf",
+            file_size_bytes=100,
+            status="uploaded",
+            visibility="all_employees",
+            uploaded_by=admin.id,
+            document_group_id="vision-failure",
+            is_deleted=False,
+            is_current=True,
+            sha256_hash="f" * 64,
+        )
+        db.add(document)
+        db.commit()
+
+        (tmp_path / document.stored_filename).write_bytes(b"%PDF-1.4")
+        image_dir = tmp_path / "extracted_images"
+        image_path = image_dir / str(document.id) / "page.png"
+        image_path.parent.mkdir(parents=True)
+        image_path.write_bytes(b"image")
+
+        monkeypatch.setattr(pipeline, "UPLOAD_DIR", tmp_path)
+        monkeypatch.setattr(pipeline, "EXTRACTED_IMAGE_DIR", image_dir)
+        monkeypatch.setattr(pipeline, "is_vision_enabled", lambda: True)
+        monkeypatch.setattr(
+            pipeline,
+            "extract_document",
+            lambda *_: (
+                [{
+                    "content_type": "text",
+                    "content_text": "The policy text is searchable.",
+                    "page_number": 1,
+                    "source_label": "PDF page 1",
+                }],
+                [{
+                    "stored_filename": f"{document.id}/page.png",
+                    "mime_type": "image/png",
+                    "page_number": 1,
+                    "ocr_text": "",
+                }],
+            ),
+        )
+
+        def fail_vision(_):
+            raise RuntimeError("vision provider unavailable")
+
+        monkeypatch.setattr(vision, "describe_image", fail_vision)
+        monkeypatch.setattr(
+            pipeline,
+            "index_document_chunks",
+            lambda **kwargs: len(kwargs["chunks"]),
+        )
+
+        def commit_progress(*_):
+            db.commit()
+            return True
+
+        result = process_document_pipeline(
+            document.id,
+            db,
+            report_progress=commit_progress,
+        )
+
+        db.refresh(document)
+        assert result["status"] == "ready"
+        assert document.status == "ready"
+        assert db.query(DocumentChunk).filter(
+            DocumentChunk.document_id == document.id
+        ).count() > 0
+        asset = db.query(DocumentAsset).filter(
+            DocumentAsset.document_id == document.id
+        ).one()
+        assert asset.visual_description is None
     finally:
         db.close()
         engine.dispose()

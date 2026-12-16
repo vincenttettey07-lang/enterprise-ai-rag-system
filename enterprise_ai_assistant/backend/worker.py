@@ -251,6 +251,7 @@ def execute_job(job_id: int, worker_id: str):
                         progress,
                         stage,
                         worker_id,
+                        db=db,
                     )
                 )
             )
